@@ -1,0 +1,20 @@
+workflows:
+  android-apk:
+    name: Dhan Save APK Build
+    max_build_duration: 30
+    scripts:
+      - name: Scaffold Android project if missing
+        script: flutter create . --platforms=android
+      - name: Set app display name to Dhan Save
+        script: |
+          sed -i 's/android:label="[^"]*"/android:label="Dhan Save"/g' android/app/src/main/AndroidManifest.xml
+      - name: Get dependencies
+        script: flutter pub get
+      - name: Generate launcher icons
+        script: dart run flutter_launcher_icons
+      - name: Accept Android SDK licenses
+        script: yes | flutter doctor --android-licenses || true
+      - name: Build release APK
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
