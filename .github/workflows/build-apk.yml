@@ -26,7 +26,7 @@ class OfferItem {
 
 const List<OfferItem> kOffers = [
   OfferItem(
-        id: 'shopping',
+    id: 'shopping',
     title: 'Shopping Deals',
     subtitle: 'Automated CueLinks Sub-ID tracking',
     baseUrl: 'https://www.cuelinks.com/',
