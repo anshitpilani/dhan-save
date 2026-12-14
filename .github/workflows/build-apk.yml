@@ -94,7 +94,22 @@ jobs:
           EOF
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          main_dart = Path("lib/main.dart")
+          if main_dart.exists():
+              src = main_dart.read_text(encoding="utf-8")
+              src = re.sub(
+                  r"StreamBuilder\s*<\s*<\s*QuerySnapshot\s*>\s*>",
+                  "StreamBuilder<QuerySnapshot>>",
+                  src,
+              )
+              main_dart.write_text(src, encoding="utf-8")
+          EOF
+          flutter build apk --release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
