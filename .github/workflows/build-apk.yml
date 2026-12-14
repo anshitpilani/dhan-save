@@ -1,0 +1,95 @@
+name: Build Dhan Save APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: "stable"
+
+      - name: Ensure Flutter platform files exist
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create . --org com.dhansave --project-name dhan_save
+          fi
+
+      - name: Get Flutter packages
+        run: flutter pub get
+
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
+
+      - name: Configure Android app label and Firebase
+        run: |
+          python3 -c '
+          from pathlib import Path
+          import re
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest_path.exists():
+              text = manifest_path.read_text(encoding="utf-8")
+              if "android:label=" in text:
+                  text = re.sub(r"android:label=\"[^\"]*\"", "android:label=\"Dhan Save\"", text)
+              else:
+                  text = text.replace("<application", "<application android:label=\"Dhan Save\"", 1)
+              manifest_path.write_text(text, encoding="utf-8")
+
+          settings_gradle = Path("android/settings.gradle")
+          if not settings_gradle.exists():
+              settings_gradle = Path("android/settings.gradle.kts")
+          if settings_gradle.exists():
+              s_text = settings_gradle.read_text(encoding="utf-8")
+              if "com.google.gms.google-services" not in s_text and "plugins {" in s_text:
+                  s_text = re.sub(
+                      r"(plugins\s*\{)",
+                      r"\1\n    id \"com.google.gms.google-services\" version \"4.4.2\" apply false",
+                      s_text,
+                      count=1,
+                  )
+                  settings_gradle.write_text(s_text, encoding="utf-8")
+
+          app_gradle = Path("android/app/build.gradle")
+          if not app_gradle.exists():
+              app_gradle = Path("android/app/build.gradle.kts")
+          if app_gradle.exists():
+              a_text = app_gradle.read_text(encoding="utf-8")
+              if "com.google.gms.google-services" not in a_text:
+                  if "plugins {" in a_text:
+                      a_text = re.sub(
+                          r"(plugins\s*\{)",
+                          r"\1\n    id \"com.google.gms.google-services\"",
+                          a_text,
+                          count=1,
+                      )
+                  else:
+                      a_text = a_text + "\napply plugin: \"com.google.gms.google-services\"\n"
+                  app_gradle.write_text(a_text, encoding="utf-8")
+          '
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dhan-Save-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
