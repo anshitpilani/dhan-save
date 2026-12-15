@@ -29,6 +29,12 @@ jobs:
       - name: Get Flutter packages
         run: flutter pub get
 
+      - name: Create Android files if missing
+        run: |
+          if [ ! -f "android/app/src/main/AndroidManifest.xml" ]; then
+            flutter create --platforms=android --org com.dhansave --project-name dhan_save .
+          fi
+
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
