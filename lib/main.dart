@@ -502,7 +502,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
             ),
             const SizedBox(height: 8),
-            StreamBuilder<QuerySnapshot>>(
+            StreamBuilder<QuerySnapshot>(
               stream: clicksStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -522,7 +522,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
                 return Column(
                   children: docs.map((doc) {
-                    final data = doc.data();
+                    final data = doc.data() as Map<String, dynamic>;
                     return Card(
                       child: ListTile(
                         leading: const Icon(Icons.open_in_new_rounded),
