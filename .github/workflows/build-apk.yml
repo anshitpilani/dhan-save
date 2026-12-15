@@ -38,6 +38,20 @@ jobs:
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
+      - name: Set minSdk to 23
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          for p in [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]:
+              if p.exists():
+                  txt = p.read_text(encoding="utf-8")
+                  txt = re.sub(r"minSdk(?:Version)?\s*=?\s*\d+", "minSdk = 23", txt)
+                  txt = re.sub(r"flutter\.minSdkVersion", "23", txt)
+                  p.write_text(txt, encoding="utf-8")
+          EOF
+
       - name: Build release APK
         run: flutter build apk --release
 
