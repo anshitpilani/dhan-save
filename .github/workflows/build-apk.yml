@@ -38,7 +38,7 @@ jobs:
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
-      - name: Set minSdk to 23
+      - name: Configure minSdk 23 and Firebase
         run: |
           python3 - <<'EOF'
           from pathlib import Path
@@ -50,6 +50,37 @@ jobs:
                   txt = re.sub(r"minSdk(?:Version)?\s*=?\s*\d+", "minSdk = 23", txt)
                   txt = re.sub(r"flutter\.minSdkVersion", "23", txt)
                   p.write_text(txt, encoding="utf-8")
+
+          settings_gradle = Path("android/settings.gradle")
+          if not settings_gradle.exists():
+              settings_gradle = Path("android/settings.gradle.kts")
+          if settings_gradle.exists():
+              s_text = settings_gradle.read_text(encoding="utf-8")
+              if "com.google.gms.google-services" not in s_text and "plugins {" in s_text:
+                  s_text = re.sub(
+                      r"(plugins\s*\{)",
+                      r'\1\n    id "com.google.gms.google-services" version "4.4.2" apply false',
+                      s_text,
+                      count=1,
+                  )
+                  settings_gradle.write_text(s_text, encoding="utf-8")
+
+          app_gradle = Path("android/app/build.gradle")
+          if not app_gradle.exists():
+              app_gradle = Path("android/app/build.gradle.kts")
+          if app_gradle.exists():
+              a_text = app_gradle.read_text(encoding="utf-8")
+              if "com.google.gms.google-services" not in a_text:
+                  if "plugins {" in a_text:
+                      a_text = re.sub(
+                          r"(plugins\s*\{)",
+                          r'\1\n    id "com.google.gms.google-services"',
+                          a_text,
+                          count=1,
+                      )
+                  else:
+                      a_text = a_text + '\napply plugin: "com.google.gms.google-services"\n'
+                  app_gradle.write_text(a_text, encoding="utf-8")
           EOF
 
       - name: Build release APK
