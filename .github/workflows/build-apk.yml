@@ -38,7 +38,7 @@ jobs:
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
-      - name: Configure minSdk 23 and Firebase
+      - name: Configure minSdk 23, Firebase, and app name
         run: |
           python3 - <<'EOF'
           from pathlib import Path
@@ -81,6 +81,12 @@ jobs:
                   else:
                       a_text = a_text + '\napply plugin: "com.google.gms.google-services"\n'
                   app_gradle.write_text(a_text, encoding="utf-8")
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              m_text = manifest.read_text(encoding="utf-8")
+              m_text = re.sub(r'android:label="[^"]*"', 'android:label="Dhan Save"', m_text, count=1)
+              manifest.write_text(m_text, encoding="utf-8")
           EOF
 
       - name: Build release APK
